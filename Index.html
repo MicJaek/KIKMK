@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projekt-Baukasten KI-Kompetenzen</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+/* VOICE everyday work tool for teachers in a Fortbildung, calm and clear
+   IDEA a planning sheet from the training folder: Steckbrief beside the worksheet
+   PICTURE the live Kompetenzprofil: six area rows filling as competences are picked
+   COLOUR white ground, petrol #2F9C95 field in the header, red #C00000 labels, light petrol panels
+   TYPE Arial throughout, matching the slide deck
+   LAYOUT laptop: form column left, sticky Steckbrief right; phone: slim sticky status bar, form, Steckbrief below */
+:root{color-scheme:light dark;--bg:light-dark(#FFFFFF,#0E1716);--ink:light-dark(#151515,#ECF3F2);--muted:light-dark(#4D4D4D,#A9B9B7);--teal:#2F9C95;--tealdk:light-dark(#1F7A74,#6CCBC3);--tealbg:light-dark(#E6F3F4,#15292A);--tealln:light-dark(#A9D8DC,#2C5352);--panel:light-dark(#F6F8F8,#121F1F);--line:light-dark(#CACACA,#34403F);--red:light-dark(#C00000,#FF7A7A);--dB:light-dark(#1F7A74,#6CCBC3);--dK:light-dark(#C00000,#FF8A8A);--dG:light-dark(#1F6FBF,#7DB4F0);--dA:light-dark(#4D7A1F,#A6D66E)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Arial,Helvetica,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;line-height:1.1}
+.top{background:#2F9C95;color:#fff;padding:22px max(4vw,16px) 18px}
+.top h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.01em}
+.top p{margin:6px 0 0;max-width:62ch;color:#F2FBFA}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.bar select,.bar .btn{min-height:44px}
+.bar select{background:#fff;color:#151515;border:0;border-radius:8px;padding:0 10px;max-width:280px}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 16px;cursor:pointer;min-height:44px}
+.btn:hover{border-color:var(--teal)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,.chip:focus-visible,.dim:focus-visible{outline:3px solid #F2C94C;outline-offset:2px}
+.top .btn{background:#fff;color:#151515;border-color:#fff}
+.btn.pri{background:var(--tealdk);color:light-dark(#fff,#0E1716);border-color:var(--tealdk);font-weight:700}
+.btn.warn{color:var(--red);border-color:var(--red)}
+.status{font-size:14px;color:#F2FBFA;margin-left:auto}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;padding:28px max(4vw,16px) 48px;max-width:1320px;margin:0 auto}
+.form{display:flex;flex-direction:column;gap:28px}
+.sec{border-top:7px solid var(--line);padding-top:18px;display:flex;flex-direction:column;gap:14px}
+.sec h2{font-size:26px;display:flex;gap:12px;align-items:center}
+.sec h2 .no{width:34px;height:34px;flex:none;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:18px}
+.hint{color:var(--muted);margin:0;font-size:15px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px}
+input[type=text],input[type=number],input[type=search],select,textarea{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);font-size:16px;font-weight:400;min-height:44px}
+textarea{min-height:88px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--tealdk);border-color:var(--tealdk);color:light-dark(#fff,#0E1716);font-weight:700}
+.dims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dim{text-align:left;border:2px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--bg);cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.dim b{font-size:17px}
+.dim span{font-size:14px;color:var(--muted)}
+.dim[aria-pressed=true]{background:var(--tealbg)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.filters input[type=search]{flex:1 1 220px}
+.tog{flex-direction:row;align-items:center;gap:8px;font-weight:400}
+.tog input,.kitem input,.chk input{width:22px;height:22px;accent-color:#1F7A74;flex:none}
+details.area{border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+details.area>summary{cursor:pointer;padding:12px 16px;display:flex;gap:12px;align-items:center;font-weight:700;list-style:none;min-height:52px}
+details.area>summary::-webkit-details-marker{display:none}
+.anum{width:30px;height:30px;background:var(--teal);color:#fff;display:grid;place-items:center;flex:none}
+.acount{margin-left:auto;font-weight:400;color:var(--muted);font-size:14px;white-space:nowrap}
+.sub{padding:4px 16px 12px}
+.sub h3{font-size:15px;color:var(--tealdk);margin:10px 0 6px}
+.kitem{display:flex;gap:10px;align-items:flex-start;padding:7px 8px;border-radius:8px;font-weight:400;flex-direction:row;cursor:pointer}
+.kitem:hover{background:var(--panel)}
+.kitem.ki{background:var(--tealbg)}
+.kitem .kn{font-weight:700;color:var(--tealdk);flex:none;width:44px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;margin-left:6px;vertical-align:1px;color:#fff;background:#C00000}
+.tag.ki{background:#1F7A74}
+.steps{display:flex;flex-direction:column;gap:10px}
+.step{border:1px solid var(--tealln);background:var(--tealbg);border-radius:12px;padding:12px;display:grid;grid-template-columns:150px minmax(0,1fr) 92px auto;gap:10px;align-items:start}
+.step textarea{grid-column:1/-1;min-height:64px}
+.step .mat{grid-column:2/-1}
+.step details{grid-column:1/-1;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.step summary{cursor:pointer;font-weight:700;font-size:15px;min-height:28px}
+.step details textarea{width:100%;margin-top:8px;min-height:110px}
+.step .has{color:var(--tealdk)}
+.sbtns{display:flex;gap:4px}
+.ib{width:44px;height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;cursor:pointer;font-size:18px}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.lib button{text-align:left;border:1px dashed var(--tealdk);background:var(--bg);border-radius:10px;padding:10px 12px;cursor:pointer;min-height:44px}
+.lib button b{display:block;font-size:15px}
+.lib button span{font-size:13px;color:var(--muted)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;flex-direction:row;padding:4px 0}
+aside.sum{position:sticky;top:16px;align-self:start;display:flex;flex-direction:column;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.sum h2{font-size:24px}
+.sum .ttl{font-size:20px;font-weight:700;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:15px}
+.prof{display:flex;flex-direction:column;gap:8px}
+.prow{display:grid;grid-template-columns:22px minmax(0,1fr) 46px;gap:8px;align-items:center;font-size:14px}
+.prow .pn{font-weight:700;color:var(--tealdk)}
+.track{height:14px;background:light-dark(#E2E6E6,#24302F);border-radius:3px;overflow:hidden;display:flex}
+.track i{display:block;height:100%}
+.track .k{background:#1F7A74}.track .o{background:#8CCFC9}
+.pv{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-1px}
+.dpills{display:flex;flex-wrap:wrap;gap:6px}
+.dp{font-size:13px;font-weight:700;color:#fff;border-radius:999px;padding:4px 10px}
+.timebar{height:12px;border-radius:3px;background:light-dark(#E2E6E6,#24302F);overflow:hidden}
+.timebar i{display:block;height:100%;background:var(--teal)}
+.timebar.over i{background:#C00000}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.msg{font-size:14px;color:var(--tealdk);min-height:1.2em;margin:0}
+.mob{display:none}
+.gal{padding:8px max(4vw,16px) 56px;max-width:1320px;margin:0 auto}
+.gal h2{font-size:28px;border-top:7px solid var(--line);padding-top:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:14px}
+.card{background:var(--tealbg);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.card h3{font-size:18px;color:var(--tealdk);overflow-wrap:anywhere}
+.card p{margin:0;font-size:15px}
+.card .who{font-size:13px;color:var(--muted)}
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.gcard{border:2px solid var(--tealdk);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.gcard h3{font-size:18px;color:var(--tealdk);overflow-wrap:anywhere}
+.gcard p{margin:0;font-size:15px}
+.gcard ol{margin:0;padding-left:20px;font-size:14px;display:flex;flex-direction:column;gap:3px}
+.gcard .meta{font-size:13px}
+.gsrc{font-size:12px;font-weight:700;color:var(--muted)}
+.thinking{display:flex;gap:10px;align-items:center;color:var(--tealdk);font-weight:700}
+.thinking i{width:14px;height:14px;border-radius:50%;background:var(--teal)}
+@media(prefers-reduced-motion:no-preference){.thinking i{animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{from{opacity:.25}to{opacity:1}}}
+.foot{font-size:13px;color:var(--muted);padding:0 max(4vw,16px) 32px;max-width:1320px;margin:0 auto}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}aside.sum{position:static}.mob{display:flex;position:sticky;top:0;z-index:5;background:var(--tealdk);color:light-dark(#fff,#0E1716);padding:10px 16px;gap:14px;font-size:14px;font-weight:700;flex-wrap:wrap}}
+@media(max-width:600px){.grid2,.dims{grid-template-columns:minmax(0,1fr)}.step{grid-template-columns:minmax(0,1fr) 92px}.step .sbtns,.step .mat{grid-column:1/-1}.status{margin-left:0;width:100%}}
+@media(prefers-reduced-motion:no-preference){.track i,.timebar i{transition:width .35s ease}}
+</style>
+</head>
+<body>
+<header class="top">
+<h1>Projekt-Baukasten KI-Kompetenzen</h1>
+<p>Unterrichtsprojekte zum KMK-Kompetenzrahmen „Bildung in der digitalen Welt“ planen – mit den Ergänzungen im Kontext Künstlicher Intelligenz (2026).</p>
+<div class="bar">
+<select id="projSel" aria-label="Meine Projekte"></select>
+<button class="btn" id="newBtn" type="button">Neues Projekt</button>
+<select id="tplSel" aria-label="Mit Praxisbeispiel starten"><option value="">Mit Praxisbeispiel starten …</option></select>
+<span class="status" id="status" role="status">Nur in diesem Browser gespeichert</span>
+</div>
+</header>
+<div class="mob" id="mob" aria-hidden="true"></div>
+<main class="wrap">
+<form class="form" id="form" autocomplete="off">
+<section class="sec">
+<h2><span class="no">1</span>Rahmen</h2>
+<label for="f_titel">Projekttitel<input type="text" id="f_titel" data-f="titel" placeholder="z. B. Stimmt das, was die KI sagt?"></label>
+<div class="grid2">
+<label for="f_fach">Fach / Fächer<input type="text" id="f_fach" data-f="fach" placeholder="z. B. Sachunterricht, Deutsch"></label>
+<label for="f_std">Umfang in Unterrichtsstunden (45 min)<input type="number" id="f_std" data-f="stunden" min="1" max="60"></label>
+</div>
+<div><b style="font-size:15px">Klassenstufe</b><div class="chips" id="klassen" role="group" aria-label="Klassenstufe"></div></div>
+<label for="f_idee">Idee und Leitfrage<textarea id="f_idee" data-f="idee" placeholder="Worum geht es? Welche Frage leitet das Projekt?"></textarea></label>
+</section>
+<section class="sec">
+<h2><span class="no">2</span>KI-Dimensionen</h2>
+<p class="hint">Welche Handlungsdimensionen aus dem AI Literacy Framework stehen im Mittelpunkt? Die Auswahl hebt passende Kompetenzbereiche hervor.</p>
+<div class="dims" id="dims"></div>
+</section>
+<section class="sec">
+<h2><span class="no">3</span>Kompetenzen</h2>
+<p class="hint">Alle 65 Teilkompetenzen des Rahmens. Hellpetrol hinterlegt: ausdrücklicher KI-Bezug im Wortlaut.</p>
+<div class="filters">
+<input type="search" id="q" aria-label="Kompetenzen durchsuchen" placeholder="Suchen, z. B. Deepfakes">
+<label class="tog" for="onlyKi"><input type="checkbox" id="onlyKi">nur mit KI-Bezug</label>
+<label class="tog" for="onlyDim"><input type="checkbox" id="onlyDim">nur passend zu den Dimensionen</label>
+</div>
+<div id="areas"></div>
+</section>
+<section class="sec" id="genSec">
+<h2><span class="no">★</span>Ideen-Generator</h2>
+<p class="hint">Erstellt Projektvorschläge aus Klassenstufe, Fach, KI-Dimensionen und den gewählten Kompetenzen. Jeder Vorschlag lässt sich als neues Projekt übernehmen und weiter anpassen.</p>
+<label for="g_wish">Wünsche und Rahmen (optional)<input type="text" id="g_wish" placeholder="z. B. ohne Schülerkonten, im Freien, Partnerarbeit"></label>
+<div class="acts">
+<button class="btn pri" type="button" id="genAi" hidden>Drei Vorschläge mit KI erstellen</button>
+<button class="btn" type="button" id="genStop" hidden>Stopp</button>
+<button class="btn" type="button" id="genLocal">Aus Bausteinen zusammenstellen</button>
+</div>
+<p class="hint" id="genNote"></p>
+<div class="gcards" id="gcards"></div>
+</section>
+<section class="sec">
+<h2><span class="no">4</span>Ablauf</h2>
+<p class="hint">Bausteine anklicken, um sie als Schritt einzufügen. Passende Kompetenzen werden dabei mit ausgewählt. Jeder Schritt lässt sich anpassen.</p>
+<div class="lib" id="lib"></div>
+<div class="steps" id="steps"></div>
+<div class="acts"><button class="btn" type="button" id="addStep">+ Eigener Schritt</button><button class="btn" type="button" id="aufgAi" hidden>Fehlende Aufgabenstellungen mit KI entwerfen</button></div>
+<p class="hint" id="aufgNote"></p>
+</section>
+<section class="sec">
+<h2><span class="no">5</span>Rahmenbedingungen</h2>
+<div id="checks"></div>
+<div class="grid2">
+<label for="f_tools">Werkzeuge und Medien<input type="text" id="f_tools" data-f="werkzeuge" placeholder="z. B. freigegebener Chatbot, Tablets"></label>
+<label for="f_prod">Lernprodukt und Bewertung<input type="text" id="f_prod" data-f="produkt" placeholder="z. B. Checkliste, Erklärvideo"></label>
+</div>
+<label for="f_anh">Weitere Materialien und Hinweise für den Anhang<textarea id="f_anh" data-f="anhang" placeholder="z. B. Links zu Faktencheck-Angeboten, Bewertungsraster, Hinweise zur Differenzierung"></textarea></label>
+</section>
+</form>
+<aside class="sum" aria-label="Projektsteckbrief">
+<h2>Steckbrief</h2>
+<div><div class="ttl" id="sTitel"></div><div class="meta" id="sMeta"></div></div>
+<div class="dpills" id="sDims"></div>
+<div><b style="font-size:15px">Kompetenzprofil</b><div class="prof" id="sProf" style="margin-top:8px"></div>
+<div class="legend" style="margin-top:8px"><span><i style="background:#1F7A74"></i>mit KI-Bezug</span><span><i style="background:#8CCFC9"></i>weitere</span></div></div>
+<div><div class="meta" id="sTime"></div><div class="timebar" id="sTbar"><i></i></div></div>
+<div class="meta" id="sChecks"></div>
+<div class="meta" id="sAnh"></div>
+<div class="acts">
+<button class="btn pri" type="button" id="pdfBtn" hidden>PDF herunterladen</button>
+<button class="btn" type="button" id="copyBtn">Plan kopieren</button>
+<button class="btn" type="button" id="dlBtn" hidden>Als Markdown sichern</button>
+<button class="btn" type="button" id="shareBtn" hidden>In Galerie teilen</button>
+<button class="btn warn" type="button" id="delBtn">Projekt löschen</button>
+</div>
+<p class="msg" id="msg" role="status"></p>
+</aside>
+</main>
+<section class="gal" aria-labelledby="galH">
+<h2 id="galH">Galerie der Teilnehmenden</h2>
+<p class="hint" id="galHint" style="margin-top:8px">Hier erscheinen Projekte, die Teilnehmende teilen. Jede Person kann ein Projekt teilen und es jederzeit wieder entfernen.</p>
+<div class="cards" id="cards"></div>
+</section>
+<p class="foot">Grundlage: KMK-Kompetenzrahmen „Bildung in der digitalen Welt“, Aktualisierung im Kontext Künstlicher Intelligenz, Beschluss der Bildungsministerkonferenz vom 16.10.2026. Die Praxisbeispiele sind Anregungen und kein Teil des Beschlusses.</p>
+<script>
+{
+const AREAS=[{"n":1,"t":"Suchen, Verarbeiten und Aufbewahren","d":["B"],"s":[{"n":"1.1","t":"Suchen und Filtern","i":[{"n":"1.1.1","t":"Arbeits- und Suchinteressen klären und festlegen","k":0,"u":0},{"n":"1.1.2","t":"Suchstrategien nutzen und weiterentwickeln","k":0,"u":0},{"n":"1.1.3","t":"In verschiedenen digitalen Umgebungen suchen","k":0,"u":0},{"n":"1.1.4","t":"Relevante Quellen identifizieren und zusammenführen","k":0,"u":0}]},{"n":"1.2","t":"Auswerten und Bewerten","i":[{"n":"1.2.1","t":"Informationen und Daten analysieren, interpretieren und kritisch bewerten, einschließlich der reflektierten Einordnung KI-generierter Ergebnisse sowie möglicher Verzerrungen","k":1,"u":0},{"n":"1.2.2","t":"Informationsquellen auch im Abgleich mit Primärquellen analysieren und kritisch bewerten","k":0,"u":0}]},{"n":"1.3","t":"Speichern und Abrufen","i":[{"n":"1.3.1","t":"Informationen und Daten sicher und ethisch verantwortet speichern, wiederfinden und von verschiedenen Orten abrufen","k":0,"u":0},{"n":"1.3.2","t":"Informationen und Daten zusammenfassen, organisieren und strukturiert aufbewahren","k":0,"u":0},{"n":"1.3.3","t":"Versionsverwaltungspraxis beherrschen (Arbeitsprozesse dokumentieren und Publikationen aktuell halten)","k":0,"u":1}]}]},{"n":2,"t":"Kommunizieren und Kooperieren","d":["K","G"],"s":[{"n":"2.1","t":"Interagieren","i":[{"n":"2.1.1","t":"Mit Hilfe verschiedener digitaler Kommunikationsmöglichkeiten kommunizieren, einschließlich der Unterstützung durch dialogorientierte KI-Systeme und Assistenzfunktionen","k":1,"u":0},{"n":"2.1.2","t":"Digitale Kommunikationsmöglichkeiten zielgerichtet und situationsgerecht auswählen, auch im Hinblick auf Chancen und Grenzen KI-gestützter Interaktionsformen","k":1,"u":0}]},{"n":"2.2","t":"Teilen","i":[{"n":"2.2.1","t":"Dateien, Informationen und Links teilen","k":0,"u":0},{"n":"2.2.2","t":"Referenzierungspraxis beherrschen (Quellenangaben und transparente Kennzeichnung KI-generierter und -überarbeiteter Beiträge)","k":1,"u":0}]},{"n":"2.3","t":"Zusammenarbeiten","i":[{"n":"2.3.1","t":"Digitale Anwendungen für die menschliche Zusammenarbeit sowie KI-gestützte Koaktivität bei der Zusammenführung von Informationen, Daten und Ressourcen nutzen","k":1,"u":0},{"n":"2.3.2","t":"Digitale Anwendungen bei der gemeinsamen Erarbeitung von Dokumenten nutzen","k":0,"u":0}]},{"n":"2.4","t":"Umgangsregeln kennen und einhalten","i":[{"n":"2.4.1","t":"Verhaltensregeln bei digitaler Interaktion und Kooperation kennen und anwenden","k":0,"u":0},{"n":"2.4.2","t":"Kommunikation der jeweiligen Umgebung anpassen","k":0,"u":0},{"n":"2.4.3","t":"Ethische Prinzipien bei der Kommunikation kennen und berücksichtigen, insbesondere hinsichtlich Transparenz, Fairness und Verantwortlichkeit beim Einsatz von KI-Anwendungen","k":1,"u":0},{"n":"2.4.4","t":"Kulturelle Vielfalt in digitalen Umgebungen berücksichtigen","k":0,"u":0}]},{"n":"2.5","t":"An der Gesellschaft aktiv teilhaben","i":[{"n":"2.5.1","t":"Öffentliche und private Dienste nutzen","k":0,"u":0},{"n":"2.5.2","t":"Medienerfahrungen weitergeben und in kommunikative Prozesse einbringen","k":0,"u":0},{"n":"2.5.3","t":"Als selbstbestimmte Bürgerinnen und Bürger aktiv an der Gesellschaft teilhaben","k":0,"u":0}]}]},{"n":3,"t":"Produzieren und Präsentieren","d":["K","A"],"s":[{"n":"3.1","t":"Entwickeln und Produzieren","i":[{"n":"3.1.1","t":"Verschiedene digitale und KI-gestützte Werkzeuge kennen und anwenden, unter anderem zur Ideenfindung und Gestaltung","k":1,"u":0},{"n":"3.1.2","t":"Eine Produktion in verschiedenen Formaten planen, kontextbezogen anpassen, gestalten, präsentieren, veröffentlichen oder teilen, auch unter reflektierter Nutzung KI-gestützter Funktionen","k":1,"u":0},{"n":"3.1.3","t":"Eigene KI-Assistenten (weiter-)entwickeln","k":1,"u":1}]},{"n":"3.2","t":"Weiterverarbeiten und Integrieren","i":[{"n":"3.2.1","t":"Inhalte in verschiedenen Formaten bearbeiten, zusammenführen, präsentieren und veröffentlichen oder teilen","k":0,"u":0},{"n":"3.2.2","t":"Informationen, Inhalte und vorhandene digitale Produkte weiterverarbeiten und in bestehendes Wissen integrieren, dabei auch KI-unterstützte Ergebnisse prüfen, anpassen und begründet in eigene Produkte einbinden","k":1,"u":0}]},{"n":"3.3","t":"Rechtliche Vorgaben beachten","i":[{"n":"3.3.1","t":"Bedeutung von Urheberrecht und geistigem Eigentum kennen","k":0,"u":0},{"n":"3.3.2","t":"Urheber- und Nutzungsrechte (Lizenzen) bei eigenen und fremden Werken berücksichtigen","k":0,"u":0},{"n":"3.3.3","t":"Persönlichkeitsrechte beachten","k":0,"u":0},{"n":"3.3.4","t":"Grundlagen der KI-spezifischen Regulierung (z. B. KI-Verordnung der EU) kennen und berücksichtigen","k":1,"u":1}]}]},{"n":4,"t":"Schützen und sicher Agieren","d":["B","G"],"s":[{"n":"4.1","t":"Sicher in digitalen Umgebungen agieren","i":[{"n":"4.1.1","t":"Risiken und Gefahren in digitalen Umgebungen kennen, reflektieren und berücksichtigen","k":0,"u":0},{"n":"4.1.2","t":"Strategien zum Schutz entwickeln und anwenden, auch im Umgang mit KI-gestützten Anwendungen und automatisierten Entscheidungen","k":1,"u":0}]},{"n":"4.2","t":"Persönliche Daten und Privatsphäre schützen","i":[{"n":"4.2.1","t":"Maßnahmen für Datensicherheit und gegen Datenmissbrauch, auch im Sinne einer reflektierten Dateneingabe, berücksichtigen","k":0,"u":0},{"n":"4.2.2","t":"Privatsphäre in digitalen Umgebungen durch geeignete Maßnahmen schützen, Datenschutz und Datensparsamkeit berücksichtigen","k":0,"u":0},{"n":"4.2.3","t":"Sicherheitseinstellungen von Systemen aktuell halten","k":0,"u":0},{"n":"4.2.4","t":"Jugendschutz- und Verbraucherschutzmaßnahmen berücksichtigen","k":0,"u":0}]},{"n":"4.3","t":"Selbstregulation und soziale Kompetenzen entwickeln","i":[{"n":"4.3.1","t":"Problematische Nutzungsmuster und Gefahren vermeiden, sich selbst und andere vor möglichen negativen Auswirkungen schützen","k":0,"u":0},{"n":"4.3.2","t":"Digitale Technologien gesundheitsbewusst nutzen","k":0,"u":0},{"n":"4.3.3","t":"Digitale Technologien für soziales Wohlergehen und Eingliederung nutzen","k":0,"u":0},{"n":"4.3.4","t":"Zwischen menschlicher Kommunikation und Mensch-Maschine-Kommunikation auch emotional unterscheiden","k":1,"u":1}]},{"n":"4.4","t":"Natur und Umwelt schützen","i":[{"n":"4.4.1","t":"Umweltauswirkungen digitaler Technologien berücksichtigen","k":0,"u":0}]}]},{"n":5,"t":"Problemlösen und Handeln","d":["G","A"],"s":[{"n":"5.1","t":"Technische Probleme lösen","i":[{"n":"5.1.1","t":"Anforderungen an digitale Umgebungen formulieren","k":0,"u":0},{"n":"5.1.2","t":"Technische Probleme identifizieren","k":0,"u":0},{"n":"5.1.3","t":"Bedarfe für Lösungen ermitteln und Lösungen finden bzw. Lösungsstrategien entwickeln","k":0,"u":0}]},{"n":"5.2","t":"Digitale Technologien bedarfsgerecht einsetzen","i":[{"n":"5.2.1","t":"Eine Vielzahl digitaler Technologien kennen und kreativ nutzen","k":0,"u":0},{"n":"5.2.2","t":"Anforderungen an digitale Technologien formulieren und begründen","k":0,"u":0},{"n":"5.2.3","t":"Geeignete digitale Technologien zur Problemlösung identifizieren und begründet auswählen","k":0,"u":0},{"n":"5.2.4","t":"Digitale Umgebungen und Anwendungen für den persönlichen Gebrauch anpassen","k":0,"u":0}]},{"n":"5.3","t":"Eigene Stärken und Entwicklungsbereiche ermitteln und gezielt Strategien entwickeln","i":[{"n":"5.3.1","t":"Eigene Entwicklungspotenziale bei der Nutzung digitaler Werkzeuge erkennen und Strategien erarbeiten, um Kompetenzen mit digitalen Technologien aufzubauen","k":0,"u":0},{"n":"5.3.2","t":"Eigene Strategien zur Problemlösung mit anderen teilen","k":0,"u":0},{"n":"5.3.3","t":"Assistive KI-Funktionen gezielt zur Unterstützung individueller Lern- und Arbeitsprozesse sowie zur Erweiterung eigener Handlungsmöglichkeiten nutzen","k":1,"u":1}]},{"n":"5.4","t":"Digitale Werkzeuge und Medien zum Lernen, Arbeiten und Problemlösen nutzen","i":[{"n":"5.4.1","t":"Effektive digitale Lern- und Arbeitsmöglichkeiten finden, bewerten und nutzen","k":0,"u":0},{"n":"5.4.2","t":"Persönliches System von vernetzten digitalen Lern- und Arbeitsressourcen selbst organisieren können","k":0,"u":0}]},{"n":"5.5","t":"Algorithmen erkennen und formulieren","i":[{"n":"5.5.1","t":"Funktionsweisen und grundlegende Prinzipien der digitalen Welt kennen und verstehen, einschließlich zentraler Konzepte maschinellen Lernens sowie deren Grenzen","k":1,"u":0},{"n":"5.5.2","t":"Algorithmische Strukturen in genutzten digitalen Anwendungen erkennen","k":0,"u":0},{"n":"5.5.3","t":"Eine strukturierte, algorithmische Sequenz zur Lösung eines Problems planen und verwenden","k":0,"u":0}]}]},{"n":6,"t":"Analysieren und Reflektieren","d":["B"],"s":[{"n":"6.1","t":"Digitale Medien und Medienlogiken analysieren und bewerten","i":[{"n":"6.1.1","t":"Gestaltungsmittel und Darstellungsformen digitaler Medienangebote erkennen, analysieren und bewerten","k":0,"u":0},{"n":"6.1.2","t":"Interessengeleitete sowie algorithmisch beeinflusste Setzung, Verbreitung und Sichtbarkeit von Themen in digitalen Umgebungen erkennen und beurteilen","k":0,"u":0},{"n":"6.1.3","t":"Wirkungen digitaler Medien, medialer Darstellungsmuster und algorithmisch geprägter Informationsumgebungen analysieren, reflektieren und konstruktiv damit umgehen","k":0,"u":0}]},{"n":"6.2","t":"Gesellschaftliche Wirkungen digitaler Medien verstehen und reflektieren","i":[{"n":"6.2.1","t":"Vorteile und Risiken digitaler Geschäftsaktivitäten und Services kennen und beurteilen","k":0,"u":0},{"n":"6.2.2","t":"Den durch digitale Technologien hervorgerufenen wirtschaftlichen Wandel erfassen, die Folgen reflektieren und Zielkonflikte erkennen","k":0,"u":0},{"n":"6.2.3","t":"Die Auswirkungen digitaler Medien auf die politische Meinungsbildung und Entscheidungsfindung kennen und reflektieren","k":0,"u":0},{"n":"6.2.4","t":"Sensibilität gegenüber Deepfakes und KI-verstärkter Desinformation entwickeln","k":1,"u":1},{"n":"6.2.5","t":"Potenziale der Digitalisierung im Sinne sozialer Integration und sozialer Teilhabe erkennen, analysieren und reflektieren","k":0,"u":0}]}]}];
+const DIMS=[["B","Mit KI bewusst umgehen","KI-Ergebnisse einordnen, Rolle von KI erkennen, kritisch prüfen"],["K","KI kreativ anwenden","Mit KI gestalten – mit Blick auf Urheberschaft und Kennzeichnung"],["G","KI gezielt einsetzen","Bewusst entscheiden, wofür KI genutzt wird"],["A","KI aktiv mitgestalten","Verstehen, wie KI funktioniert, und KI-Systeme mitgestalten"]];
+const KLASSEN=["1–2","3–4","5–6","7–8","9–10","11–13","Berufsschule"];
+const PHASEN=["Einstieg","Erarbeitung","Sicherung","Reflexion"];
+const CHECKS=["Werkzeug ist von Schule bzw. Land freigegeben (Datenschutz)","Altersgrenze und Nutzungsbedingungen des Werkzeugs geprüft","Alternative ohne eigenes Konto oder ohne KI vorbereitet","Kennzeichnung von KI-Anteilen mit der Lerngruppe vereinbart","Eltern informiert, falls nötig","Geräte und Internetzugang verfügbar"];
+const LIB=[
+["KI-Antwort prüfen","Erarbeitung","Antwort eines Chatbots mit Kindersuchmaschine, Lexikon oder Sachbuch abgleichen: Was stimmt, was fehlt, was ist falsch?",20,["1.2.1","1.2.2"]],
+["Prompt-Werkstatt","Erarbeitung","Dieselbe Aufgabe mit unterschiedlichen Prompts lösen lassen und die Ergebnisse vergleichen.",20,["3.1.1","5.5.1"]],
+["Warum irrt die KI?","Reflexion","Gemeinsam klären, wie Sprachmodelle Antworten erzeugen und wo ihre Grenzen liegen.",15,["5.5.1"]],
+["KI-Anteile kennzeichnen","Sicherung","Vereinbaren und umsetzen, wie KI-generierte oder -überarbeitete Teile ausgewiesen werden.",10,["2.2.2"]],
+["Lizenz-Check","Erarbeitung","Nutzungsrechte an Bildern, Musik und Texten aus KI-Werkzeugen prüfen.",15,["3.3.2","3.3.4"]],
+["Datenampel","Einstieg","Sortieren: Welche Daten dürfen in ein KI-Werkzeug, welche nicht?",10,["4.2.1","4.2.2"]],
+["Fälschungen erkennen","Erarbeitung","Echte und manipulierte Bilder oder Videos untersuchen und eine Checkliste entwickeln.",25,["6.2.4","6.1.3"]],
+["Mensch oder Maschine?","Reflexion","Unterschiede zwischen dem Gespräch mit einer KI und mit einem Menschen herausarbeiten.",15,["4.3.4"]],
+["Eigenen Assistenten bauen","Erarbeitung","Mit einem freigegebenen Werkzeug einen Assistenten mit klaren Regeln einrichten und testen.",45,["3.1.3","2.4.3"]],
+["Lernhilfe KI","Erarbeitung","Assistive KI-Funktionen gezielt für das eigene Lernen nutzen und die Wirkung beobachten.",20,["5.3.3"]],
+["Galeriegang","Sicherung","Ergebnisse ausstellen, betrachten und mit Rückmeldekarten kommentieren.",15,["2.5.2"]],
+["Lerntagebuch","Reflexion","Festhalten: Wobei hat KI geholfen, wo musste ich selbst entscheiden?",10,["5.3.1"]]];
+const SOZ=["Plenum","Einzelarbeit","Partnerarbeit","Gruppenarbeit","Stationen"];
+const SOZDEF={Einstieg:"Plenum",Erarbeitung:"Gruppenarbeit",Sicherung:"Plenum",Reflexion:"Plenum"};
+const LIBX={
+"KI-Antwort prüfen":["Gruppenarbeit","Ausdruck der KI-Antwort, Kindersuchmaschine, Lexikon oder Sachbuch, Textmarker in drei Farben","1. Lest die Antwort der KI genau durch.\n2. Sucht in mindestens zwei anderen Quellen nach Informationen zur gleichen Frage.\n3. Markiert in der KI-Antwort: grün = stimmt, gelb = fehlt oder ist ungenau, rot = ist falsch.\n4. Notiert für jede rote Stelle, was richtig ist und in welcher Quelle ihr es gefunden habt.\n5. Überlegt gemeinsam: Würdet ihr der KI bei dieser Frage vertrauen? Begründet."],
+"Prompt-Werkstatt":["Partnerarbeit","Freigegebenes KI-Werkzeug (ggf. über die Lehrkraft), Arbeitsblatt mit Vergleichstabelle","1. Formuliert dieselbe Aufgabe auf drei verschiedene Arten an die KI: kurz, ausführlich mit Beispiel, mit einer Rolle (z. B. „Erkläre wie eine Lehrerin …“).\n2. Tragt die Ergebnisse in die Tabelle ein.\n3. Vergleicht: Welche Antwort ist am hilfreichsten, welche am genauesten?\n4. Schreibt drei Tipps für gute Prompts auf."],
+"Warum irrt die KI?":["Plenum","Beispiele fehlerhafter KI-Antworten, Tafel","Überlegt gemeinsam:\n- Woher „weiß“ eine KI ihre Antworten?\n- Warum klingt eine falsche Antwort trotzdem überzeugend?\n- Woran können wir erkennen, dass wir eine Antwort überprüfen sollten?\nHaltet eure wichtigsten Erkenntnisse in drei Sätzen fest."],
+"KI-Anteile kennzeichnen":["Plenum","Vorlage für die Kennzeichnung","1. Prüft euer Produkt: Welche Teile hat eine KI erstellt oder überarbeitet?\n2. Ergänzt eine Kennzeichnung, zum Beispiel: „Ideen für die Gliederung: mit KI erstellt und von uns überarbeitet.“\n3. Begründet in einem Satz, warum eine Kennzeichnung wichtig ist."],
+"Lizenz-Check":["Partnerarbeit","Übersicht zu Lizenzen und Nutzungsbedingungen der Werkzeuge","1. Listet alle Bilder, Musikstücke und Texte auf, die ihr verwenden wollt.\n2. Klärt für jedes Element: Wer hat es erstellt? Unter welchen Bedingungen dürfen wir es nutzen?\n3. Prüft bei KI-generierten Inhalten die Nutzungsbedingungen des Werkzeugs.\n4. Ersetzt alles, dessen Nutzung unklar ist."],
+"Datenampel":["Partnerarbeit","Kärtchen mit Beispieldaten, Plakat mit Ampel","1. Sortiert die Kärtchen: Welche Angaben dürft ihr in ein KI-Werkzeug eingeben (grün), nur mit Vorsicht (gelb) oder auf keinen Fall (rot)?\n2. Begründet bei jeder roten Karte eure Entscheidung.\n3. Formuliert gemeinsam drei Regeln für die Eingabe von Daten."],
+"Fälschungen erkennen":["Gruppenarbeit","Beispielbilder und -videos aus Faktencheck-Angeboten, Tablets","1. Untersucht die Beispiele: Was ist echt, was wurde verändert?\n2. Notiert, woran ihr eine Fälschung erkannt habt (Licht, Schatten, Hände, Ton, Quelle …).\n3. Recherchiert die Herkunft eines Beispiels mit einer Bilder-Rückwärtssuche oder einem Faktencheck.\n4. Erstellt aus euren Merkmalen eine Checkliste „So erkenne ich Fälschungen“."],
+"Mensch oder Maschine?":["Partnerarbeit","Gesprächsausschnitte (Mensch/KI)","1. Lest die Gesprächsausschnitte.\n2. Ordnet zu: Wo spricht ein Mensch, wo eine KI? Woran erkennt ihr das?\n3. Diskutiert: Was kann ein Gespräch mit einem Menschen, was eine KI nicht kann?\n4. Haltet eure Gedanken in einer Tabelle fest."],
+"Eigenen Assistenten bauen":["Gruppenarbeit","Freigegebenes KI-Werkzeug mit Assistenten-Funktion, Regelkarte, Versionsprotokoll","1. Legt fest, wobei euer Assistent helfen soll und was er nicht tun darf.\n2. Schreibt die Anweisungen für den Assistenten und richtet ihn ein.\n3. Testet ihn mit mindestens fünf Fragen.\n4. Haltet jede Änderung an den Anweisungen im Versionsprotokoll fest: Was habt ihr geändert und warum?"],
+"Lernhilfe KI":["Einzelarbeit","Freigegebenes KI-Werkzeug, Lernaufgabe","1. Nutze die KI als Lernhilfe: Bitte um Hinweise, nicht um fertige Lösungen.\n2. Bearbeite die Aufgabe mit den Hinweisen selbst.\n3. Notiere: Was hat dir geholfen, was nicht?"],
+"Galeriegang":["Stationen","Produkte der Gruppen, Rückmeldekarten","1. Stellt euer Produkt an eurem Platz aus.\n2. Geht zu mindestens drei anderen Produkten.\n3. Schreibt zu jedem Produkt eine Rückmeldekarte: Das gefällt mir … / Eine Frage habe ich … / Ein Tipp …"],
+"Lerntagebuch":["Einzelarbeit","Lerntagebuch","Beantworte in deinem Lerntagebuch:\n- Wobei hat dir die KI heute geholfen?\n- Wo musstest du selbst entscheiden oder etwas korrigieren?\n- Was möchtest du beim nächsten Mal anders machen?"]};
+const migrate=p=>{if(!p||p.mv>=2)return false;let f=false;(p.schritte||[]).forEach(s=>{const x=LIBX[s.titel];if(x&&!String(s.aufgabe||"").trim()&&!String(s.material||"").trim()){s.material=x[1];s.aufgabe=x[2];if(!s.sozialform)s.sozialform=x[0];f=true}});p.mv=2;if(f)p.updated=Date.now();return f};
+const stepX=(titel,phase)=>{const x=LIBX[titel];return x?{sozialform:x[0],material:x[1],aufgabe:x[2]}:{sozialform:SOZDEF[phase]||"Plenum",material:"",aufgabe:""}};
+const TPL=[
+{titel:"Stimmt das, was die KI sagt?",fach:"Sachunterricht, Deutsch, Biologie",klasse:"3–4",stunden:2,idee:"Die Klasse prüft die Antwort eines Chatbots auf eine Sachfrage (z. B. „Wie überwintern Igel?“) mit kindgerechten Quellen und klärt, warum KI Fehler macht. In der Grundschule bedient die Lehrkraft den Chatbot.",dims:["B"],komps:["1.1.2","1.2.1","1.2.2","5.5.1"],schritte:[["Einstieg","Sachfrage an den Chatbot","Die Lehrkraft stellt die Frage vor der Klasse und zeigt die Antwort.",10],["Erarbeitung","KI-Antwort prüfen","In Gruppen mit Kindersuchmaschine, Kinderlexikon und Sachbuch prüfen.",30],["Sicherung","Markieren","Was stimmt? Was fehlt? Was ist falsch? Ergebnisse an der Tafel sammeln.",25],["Reflexion","Warum irrt die KI?","Gemeinsam klären, warum eine KI Fehler macht, obwohl sie überzeugend klingt.",25]],werkzeuge:"Chatbot (Lehrkraft-Konto), Kindersuchmaschine, Sachbücher",produkt:"Prüfplakat"},
+{titel:"Erklärvideo mit KI als Ideenpartner",fach:"jedes Fach",klasse:"7–8",stunden:4,idee:"Gruppen erstellen ein kurzes Erklärvideo zu einem Fachbegriff. Die KI liefert Ideen und Rückmeldungen, die Gruppe entscheidet begründet und kennzeichnet KI-Anteile.",dims:["K"],komps:["3.1.1","3.1.2","3.2.2","3.3.2","3.3.4","2.2.2","2.3.1"],schritte:[["Einstieg","Fachbegriff wählen","Gruppen bilden und Begriffe verteilen.",15],["Erarbeitung","Drehbuch mit KI","Ideen und Rückmeldungen zum Drehbuch von der KI einholen und begründet auswählen.",45],["Erarbeitung","Lizenz-Check","Bilder und Musik aus KI-Werkzeugen auf Nutzungsrechte prüfen.",20],["Erarbeitung","Produktion","Video aufnehmen und schneiden.",60],["Sicherung","KI-Anteile kennzeichnen","Abspann mit transparenter Kennzeichnung erstellen.",10],["Sicherung","Galeriegang","Videos ansehen und Rückmeldungen geben.",30]],werkzeuge:"Tablets, Schnitt-App, freigegebenes KI-Werkzeug",produkt:"Erklärvideo mit Kennzeichnung"},
+{titel:"Deepfake-Detektive",fach:"Politik, Deutsch, Medienbildung",klasse:"9–10",stunden:3,idee:"Die Lerngruppe untersucht echte und manipulierte Medien, entwickelt eine Checkliste und diskutiert, wie Algorithmen die Verbreitung steuern.",dims:["B"],komps:["6.2.4","6.1.2","6.1.3","6.2.3","3.3.3"],schritte:[["Einstieg","Echt oder falsch?","Kurzes Quiz mit Beispielen aus Faktencheck-Angeboten.",15],["Erarbeitung","Fälschungen erkennen","Beispiele in Gruppen untersuchen und Merkmale sammeln.",35],["Sicherung","Checkliste","Gemeinsame Checkliste zum Erkennen von Fälschungen erstellen.",25],["Reflexion","Algorithmen und Verbreitung","Diskutieren, wie Empfehlungsalgorithmen steuern, was sich verbreitet.",30],["Erarbeitung","Optional: eigenes Bild verändern","Nur mit harmlosen eigenen Motiven, nie mit echten Personen.",30]],werkzeuge:"Faktencheck-Angebote, Tablets",produkt:"Checkliste „Deepfakes erkennen“"},
+{titel:"Unser eigener Lernassistent",fach:"Informatik, Fremdsprachen",klasse:"11–13",stunden:4,idee:"Die Klasse baut mit einem freigegebenen Werkzeug einen Vokabeltrainer, der Hinweise statt Lösungen gibt, legt Regeln fest und überarbeitet ihn in dokumentierten Versionen.",dims:["G","A"],komps:["3.1.3","5.3.3","4.2.1","2.4.3","4.3.4","1.3.3"],schritte:[["Einstieg","Datenampel","Welche Daten dürfen in den Assistenten, welche nicht?",15],["Erarbeitung","Regeln festlegen","Was darf der Assistent? Welche Daten bleiben draußen?",30],["Erarbeitung","Eigenen Assistenten bauen","Anweisungen schreiben und einrichten.",45],["Erarbeitung","Gegenseitig testen","Assistenten der anderen Gruppen ausprobieren und Rückmeldung geben.",30],["Sicherung","Versionen dokumentieren","Änderungen an den Anweisungen nachvollziehbar festhalten.",30],["Reflexion","Mensch oder Maschine?","Was unterscheidet das Gespräch mit dem Assistenten von dem mit einem Menschen?",30]],werkzeuge:"freigegebenes KI-Werkzeug mit Assistenten-Funktion",produkt:"Assistent und Versionsprotokoll"}];
+const ALL={};AREAS.forEach(a=>a.s.forEach(s=>s.i.forEach(i=>{ALL[i.n]={...i,a:a.n}})));
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const uidGen=()=>"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const blank=()=>({mv:2,id:uidGen(),titel:"",fach:"",klasse:"",stunden:2,idee:"",dims:[],komps:[],schritte:[],checks:[],werkzeuge:"",produkt:"",anhang:"",ki:false,updated:Date.now()});
+const fromTpl=t=>({...blank(),...t,schritte:t.schritte.map(s=>({phase:s[0],titel:s[1],text:s[2],min:s[3],...stepX(s[1],s[0])})),komps:[...t.komps],dims:[...t.dims],checks:[]});
+let projects={},cur=null,db=null,user=null,uid=null,canDl=null,saveT=null,shared=null,gallery=[],sample=null,genCtl=null,ideas=[];
+const DIMNAME=d=>(DIMS.find(x=>x[0]===d)||[,""])[1];
+function localIdeas(){
+  const sel=new Set(cur.komps),scored=LIB.map((b,i)=>({b,i,hit:b[4].filter(n=>sel.has(n)).length})).filter(x=>x.hit>0).sort((a,b)=>b.hit-a.hit);
+  const pool=scored.length?scored:LIB.map((b,i)=>({b,i,hit:0})).filter(x=>x.b[4].some(n=>cur.dims.some(d=>AREAS.find(a=>a.n===ALL[n].a).d.includes(d))));
+  if(!pool.length)return [];
+  const out=[],used=new Set();
+  for(let v=0;v<3&&used.size<pool.length;v++){
+    const pick=pool.filter(x=>!used.has(x.i)).slice(0,3);if(!pick.length)break;pick.forEach(x=>used.add(x.i));
+    const steps=[{phase:"Einstieg",titel:"Problemaufriss",text:"Mit einem Alltagsbeispiel ins Thema einsteigen und die Leitfrage klären.",min:10},...pick.map(x=>({phase:x.b[1],titel:x.b[0],text:x.b[2],min:x.b[3]})).sort((a,b)=>PHASEN.indexOf(a.phase)-PHASEN.indexOf(b.phase)),{phase:"Reflexion",titel:"Abschlussrunde",text:"Was haben wir über KI gelernt? Was nehmen wir mit?",min:10}];
+    out.push({titel:pick.map(x=>x.b[0]).join(" + "),idee:`Kombination aus ${pick.length} Bausteinen${cur.fach?" für "+cur.fach:""}${cur.klasse?" in Klasse "+cur.klasse:""}. Bitte Inhalt und Material an die Lerngruppe anpassen.`,schritte:steps,komps:[...new Set(pick.flatMap(x=>x.b[4]))],werkzeuge:"",produkt:"",hinweis:"",src:"Bausteine"});
+  }
+  return out;
+}
+function genPrompt(){
+  const ks=cur.komps.map(n=>`${n} ${ALL[n].t}${ALL[n].k?" [KI-Bezug]":""}`);
+  const ctx=[`Klassenstufe: ${cur.klasse||"nicht angegeben"}`,`Fach: ${cur.fach||"nicht angegeben"}`,`Umfang: ${cur.stunden||2} Unterrichtsstunden à 45 Minuten`,`KI-Dimensionen: ${cur.dims.map(DIMNAME).join(", ")||"keine Vorgabe"}`,`Wünsche: ${$("g_wish").value.trim()||"keine"}`].join("\n");
+  const allowed=Object.keys(ALL).join(", ");
+  return `Du unterstützt Lehrkräfte in einer Fortbildung zum KMK-Kompetenzrahmen „Bildung in der digitalen Welt“ mit der KI-Aktualisierung 2026. Entwickle genau 3 unterschiedliche, realistische Unterrichtsprojekte auf Deutsch.
+
+Rahmen:
+${ctx}
+
+Ausgewählte Teilkompetenzen (diese sollen im Mittelpunkt stehen):
+${ks.length?ks.join("\n"):"keine – wähle passend zu Klassenstufe und KI-Dimensionen"}
+
+Anforderungen:
+- Altersgerecht für die Klassenstufe. In der Grundschule bedient die Lehrkraft KI-Werkzeuge selbst; keine Schülerkonten unterhalb der Altersgrenzen der Werkzeuge.
+- Datenschutz beachten: nur von Schule oder Land freigegebene Werkzeuge, keine personenbezogenen Daten eingeben. Keine Deepfakes realer Personen.
+- KI-Anteile an Schülerprodukten werden gekennzeichnet.
+- Die Summe der Minuten aller Schritte entspricht etwa dem Umfang.
+- Nenne keine konkreten Produktnamen von Apps, sondern Werkzeugarten.
+- "komps" enthält nur Nummern aus dieser Liste: ${allowed}
+
+Antworte nur mit einem JSON-Array aus 3 Objekten dieser Form:
+[{"titel":"…","idee":"2–3 Sätze mit Leitfrage","schritte":[{"phase":"Einstieg|Erarbeitung|Sicherung|Reflexion","titel":"…","text":"1–2 Sätze für die Lehrkraft","min":15,"sozialform":"Plenum|Einzelarbeit|Partnerarbeit|Gruppenarbeit|Stationen","material":"benötigtes Material","aufgabe":"nummerierter Arbeitsauftrag für die Lernenden in altersgerechter Sprache (ihr/du), nur bei Erarbeitung und Sicherung, sonst leer"}],"komps":["1.2.1"],"werkzeuge":"…","produkt":"Lernprodukt","hinweis":"ein praktischer Hinweis"}]`;
+}
+function cleanIdea(x,src){const s=sanit(x||{});s.schritte.forEach(st=>{const L=LIBX[st.titel];if(L){if(!st.aufgabe.trim())st.aufgabe=L[2];if(!st.material.trim())st.material=L[1]}});return {...s,hinweis:String(x&&x.hinweis||"").slice(0,400),src}}
+function renderIdeas(){
+  $("gcards").innerHTML=ideas.map((x,i)=>{const min=x.schritte.reduce((n,s)=>n+(+s.min||0),0);
+    return `<article class="gcard"><span class="gsrc">${x.src==="KI"?"Vorschlag von Claude – bitte prüfen":"Aus den Bausteinen zusammengestellt"}</span><h3>${esc(x.titel||"Projektidee")}</h3><p>${esc(x.idee)}</p><ol>${x.schritte.map(s=>`<li><b>${esc(s.phase)}:</b> ${esc(s.titel)} (${esc(s.min)} min)</li>`).join("")}</ol><p class="meta">${min} min · Kompetenzen: ${x.komps.map(esc).join(", ")||"–"}</p>${x.produkt?`<p class="meta">Lernprodukt: ${esc(x.produkt)}</p>`:""}${x.werkzeuge?`<p class="meta">Werkzeuge: ${esc(x.werkzeuge)}</p>`:""}${x.hinweis?`<p class="meta">Hinweis: ${esc(x.hinweis)}</p>`:""}<button class="btn" type="button" data-idea="${i}">Als neues Projekt übernehmen</button></article>`}).join("");
+}
+async function genAi(){
+  if(!sample)return;
+  if(!cur.komps.length&&!cur.dims.length){$("genNote").textContent="Wähle zuerst Kompetenzen oder mindestens eine KI-Dimension.";return}
+  genCtl=new AbortController();$("genAi").disabled=true;$("genStop").hidden=false;
+  $("genNote").innerHTML=`<span class="thinking"><i></i>Claude entwickelt Vorschläge … das kann bis zu einer Minute dauern.</span>`;
+  try{const r=await sample.json(genPrompt(),{signal:genCtl.signal,cache:false});
+    const arr=(Array.isArray(r)?r:[]).slice(0,3).map(x=>cleanIdea(x,"KI")).filter(x=>x.titel||x.schritte.length);
+    if(!arr.length)throw {code:"invalid_json"};
+    ideas=arr;renderIdeas();$("genNote").textContent="Die Vorschläge nutzen dein eigenes Claude-Kontingent. Bitte fachlich prüfen und an die Lerngruppe anpassen.";
+  }catch(e){const c=e&&e.code;
+    if(c==="not_granted"||c==="sampling_disabled"||c==="not_declared"||c==="capability_disabled"||c==="capability_removed"){sample=null;$("genAi").hidden=true;$("genNote").textContent="Der KI-Generator ist hier nicht verfügbar. Mit „Aus Bausteinen zusammenstellen“ entstehen Vorschläge ohne KI."}
+    else if(c==="cancelled")$("genNote").textContent="Abgebrochen.";
+    else if(c==="rate_limited")$("genNote").textContent="Gerade zu viele Anfragen oder Nutzungslimit erreicht. Bitte später erneut versuchen.";
+    else if(c==="refused")$("genNote").textContent="Claude hat diese Anfrage abgelehnt. Bitte Wünsche umformulieren.";
+    else $("genNote").textContent="Es kamen keine verwertbaren Vorschläge zurück. Bitte erneut versuchen.";
+  }finally{$("genAi").disabled=false;$("genStop").hidden=true}
+}
+const LS="kmk-baukasten-v1";
+function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){return {}}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify(projects))}catch(e){}}
+function boot(hot){
+  projects=lsLoad();
+  if(hot&&hot.cur){cur=hot.cur;projects[cur.id]=cur}
+  const mig=Object.values(projects).map(migrate).some(Boolean);
+  if(!cur){const ids=Object.keys(projects).sort((a,b)=>projects[b].updated-projects[a].updated);cur=ids.length?projects[ids[0]]:fromTpl(TPL[0]);projects[cur.id]=cur}
+  $("tplSel").innerHTML+=TPL.map((t,i)=>`<option value="${i}">${esc(t.titel)}</option>`).join("");
+  $("lib").innerHTML=LIB.map((b,i)=>`<button type="button" data-lib="${i}"><b>${esc(b[0])}</b><span>${esc(b[1])} · ${b[3]} min · ${b[4].join(", ")}</span></button>`).join("");
+  $("checks").innerHTML=CHECKS.map((c,i)=>`<label class="chk" for="c${i}"><input type="checkbox" id="c${i}" data-chk="${i}">${esc(c)}</label>`).join("");
+  renderAll();bind();
+  if(mig){lsSave();clearTimeout(saveT);saveT=setTimeout(persist,2500)}
+  window.claude?.hot?.snapshot?.(()=>({cur}));
+  connect();
+}
+function renderAll(){fillFields();renderKlassen();renderDims();renderAreas();renderSteps();renderChecks();renderProj();renderSum()}
+function fillFields(){document.querySelectorAll("[data-f]").forEach(el=>{el.value=cur[el.dataset.f]??""})}
+function renderKlassen(){$("klassen").innerHTML=KLASSEN.map(k=>`<button type="button" class="chip" data-kl="${esc(k)}" aria-pressed="${cur.klasse===k}">${esc(k)}</button>`).join("")}
+function renderDims(){$("dims").innerHTML=DIMS.map(([k,n,d])=>`<button type="button" class="dim" data-dim="${k}" aria-pressed="${cur.dims.includes(k)}" style="border-color:${cur.dims.includes(k)?`var(--d${k})`:"var(--line)"}"><b style="color:var(--d${k})">${esc(n)}</b><span>${esc(d)}</span></button>`).join("")}
+function renderAreas(){
+  const q=$("q").value.trim().toLowerCase(),oK=$("onlyKi").checked,oD=$("onlyDim").checked;
+  const open=new Set([...document.querySelectorAll("details.area[open]")].map(d=>d.dataset.a));
+  $("areas").innerHTML=AREAS.map(a=>{
+    const match=cur.dims.some(d=>a.d.includes(d));
+    if(oD&&cur.dims.length&&!match)return "";
+    const sel=a.s.reduce((n,s)=>n+s.i.filter(i=>cur.komps.includes(i.n)).length,0),tot=a.s.reduce((n,s)=>n+s.i.length,0);
+    const subs=a.s.map(s=>{const items=s.i.filter(i=>(!oK||i.k)&&(!q||(i.n+" "+i.t+" "+s.t).toLowerCase().includes(q)));if(!items.length)return "";
+      return `<div class="sub"><h3>${esc(s.n)} ${esc(s.t)}</h3>${items.map(i=>`<label class="kitem${i.k?" ki":""}" for="k${i.n}"><input type="checkbox" id="k${i.n}" data-k="${i.n}" ${cur.komps.includes(i.n)?"checked":""}><span class="kn">${i.n}</span><span>${esc(i.t)}${i.k?'<span class="tag ki">KI</span>':""}${i.u?'<span class="tag">NEU</span>':""}</span></label>`).join("")}</div>`}).join("");
+    if(!subs)return "";
+    return `<details class="area" data-a="${a.n}" ${open.has(String(a.n))||q?"open":""}><summary><span class="anum">${a.n}</span><span>${esc(a.t)}${match?` <span class="tag ki">passt</span>`:""}</span><span class="acount">${sel} / ${tot} gewählt</span></summary>${subs}</details>`}).join("")||`<p class="hint">Keine Teilkompetenz passt zu Suche und Filtern.</p>`;
+}
+const mNo=i=>cur.schritte.slice(0,i+1).filter(s=>s.aufgabe&&s.aufgabe.trim()).length;
+function renderSteps(){
+  cur.schritte.forEach(s=>{if(!s.sozialform)s.sozialform=SOZDEF[s.phase]||"Plenum";if(s.material==null)s.material="";if(s.aufgabe==null)s.aufgabe=""});
+  $("steps").innerHTML=cur.schritte.map((s,i)=>`<div class="step"><select aria-label="Phase" data-s="${i}" data-sf="phase">${PHASEN.map(p=>`<option ${p===s.phase?"selected":""}>${p}</option>`).join("")}</select><input type="text" aria-label="Titel des Schritts" data-s="${i}" data-sf="titel" value="${esc(s.titel)}"><input type="number" aria-label="Minuten" min="0" data-s="${i}" data-sf="min" value="${esc(s.min)}"><div class="sbtns"><button type="button" class="ib" data-mv="${i}" data-d="-1" aria-label="Nach oben">↑</button><button type="button" class="ib" data-mv="${i}" data-d="1" aria-label="Nach unten">↓</button><button type="button" class="ib" data-rm="${i}" aria-label="Schritt löschen">×</button></div><textarea aria-label="Beschreibung" data-s="${i}" data-sf="text">${esc(s.text)}</textarea><select aria-label="Sozialform" data-s="${i}" data-sf="sozialform">${SOZ.map(z=>`<option ${z===s.sozialform?"selected":""}>${z}</option>`).join("")}</select><input type="text" class="mat" aria-label="Material" placeholder="Material, z. B. Tablets, Arbeitsblatt" data-s="${i}" data-sf="material" value="${esc(s.material)}"><details ${s.aufgabe?"":""}><summary class="${s.aufgabe?"has":""}">${s.aufgabe?`Aufgabenstellung für Lernende – wird Anhang M${mNo(i)}`:"Aufgabenstellung für Lernende ergänzen (optional)"}</summary><textarea aria-label="Aufgabenstellung für Lernende" placeholder="Arbeitsauftrag in Schülersprache, z. B. 1. Lest … 2. Markiert …" data-s="${i}" data-sf="aufgabe">${esc(s.aufgabe)}</textarea></details></div>`).join("")||`<p class="hint">Noch keine Schritte – wähle oben einen Baustein oder lege einen eigenen Schritt an.</p>`;
+}
+function renderChecks(){document.querySelectorAll("[data-chk]").forEach(el=>{el.checked=cur.checks.includes(+el.dataset.chk)})}
+function renderProj(){const ids=Object.keys(projects).sort((a,b)=>projects[b].updated-projects[a].updated);$("projSel").innerHTML=ids.map(id=>`<option value="${esc(id)}" ${id===cur.id?"selected":""}>${esc(projects[id].titel||"Ohne Titel")}</option>`).join("")}
+function renderSum(){
+  $("sTitel").textContent=cur.titel||"Ohne Titel";
+  $("sMeta").textContent=[cur.klasse&&"Klasse "+cur.klasse,cur.fach,cur.stunden&&cur.stunden+" Std."].filter(Boolean).join(" · ")||"Rahmen noch offen";
+  $("sDims").innerHTML=cur.dims.map(d=>{const x=DIMS.find(z=>z[0]===d);return `<span class="dp" style="background:var(--d${d});color:light-dark(#fff,#0E1716)">${esc(x[1])}</span>`}).join("")||`<span class="meta">Noch keine KI-Dimension gewählt</span>`;
+  $("sProf").innerHTML=AREAS.map(a=>{const its=a.s.flatMap(s=>s.i),tot=its.length,k=its.filter(i=>i.k&&cur.komps.includes(i.n)).length,o=its.filter(i=>!i.k&&cur.komps.includes(i.n)).length;
+    return `<div class="prow" title="${esc(a.t)}"><span class="pn">${a.n}</span><span class="track" role="img" aria-label="${esc(a.t)}: ${k+o} von ${tot}"><i class="k" style="width:${k/tot*100}%"></i><i class="o" style="width:${o/tot*100}%"></i></span><span class="pv">${k+o} / ${tot}</span></div>`}).join("");
+  const min=cur.schritte.reduce((n,s)=>n+(+s.min||0),0),av=(+cur.stunden||0)*45;
+  $("sTime").textContent=`Zeit: ${min} von ${av} min verplant${min>av?" – mehr als verfügbar":""}`;
+  $("sTbar").classList.toggle("over",min>av);$("sTbar").firstElementChild.style.width=(av?Math.min(100,min/av*100):0)+"%";
+  $("sChecks").textContent=`Rahmenbedingungen: ${cur.checks.length} von ${CHECKS.length} geklärt`;
+  const nA=cur.schritte.filter(s=>String(s.aufgabe||"").trim()).length,nM=cur.schritte.filter(s=>String(s.material||"").trim()).length;
+  $("sAnh").innerHTML=nA?`PDF-Anhang: ${nA} Aufgabenbl${nA>1?"ätter":"att"}${cur.anhang&&cur.anhang.trim()?" + weitere Hinweise":""} · Material bei ${nM} von ${cur.schritte.length} Schritten`:`<b style="color:var(--red)">PDF ohne Anhang:</b> Noch keine Aufgabenstellungen. Im Ablauf je Schritt „Aufgabenstellung für Lernende“ aufklappen${sample?" oder „Fehlende Aufgabenstellungen mit KI entwerfen“ nutzen":""}.`;
+  $("mob").innerHTML=`<span>${cur.komps.length} Kompetenzen</span><span>${cur.schritte.length} Schritte</span><span>${min}/${av} min</span>`;
+  $("shareBtn").textContent=shared?"Galerie-Eintrag aktualisieren":"In Galerie teilen";
+}
+function changed(full){cur.updated=Date.now();projects[cur.id]=cur;renderSum();if(full)renderProj();lsSave();clearTimeout(saveT);saveT=setTimeout(persist,900)}
+function say(t){$("msg").textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$("msg").textContent="",5000)}
+function bind(){
+  const f=$("form");
+  f.addEventListener("submit",e=>e.preventDefault());
+  f.addEventListener("input",e=>{const t=e.target;
+    if(t.dataset.f){cur[t.dataset.f]=t.type==="number"?+t.value:t.value;changed(t.dataset.f==="titel")}
+    else if(t.dataset.sf){const s=cur.schritte[+t.dataset.s];s[t.dataset.sf]=t.dataset.sf==="min"?+t.value:t.value;changed()}
+    else if(t.id==="q")renderAreas()});
+  f.addEventListener("change",e=>{const t=e.target;
+    if(t.dataset.k){const n=t.dataset.k;cur.komps=t.checked?[...cur.komps,n]:cur.komps.filter(x=>x!==n);changed();const d=t.closest("details");const sel=AREAS.find(a=>String(a.n)===d.dataset.a).s.flatMap(s=>s.i).filter(i=>cur.komps.includes(i.n)).length;d.querySelector(".acount").textContent=d.querySelector(".acount").textContent.replace(/^\d+/,sel)}
+    else if(t.dataset.chk){const i=+t.dataset.chk;cur.checks=t.checked?[...cur.checks,i]:cur.checks.filter(x=>x!==i);changed()}
+    else if(t.id==="onlyKi"||t.id==="onlyDim")renderAreas()});
+  f.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.kl){cur.klasse=cur.klasse===b.dataset.kl?"":b.dataset.kl;renderKlassen();changed()}
+    else if(b.dataset.dim){const d=b.dataset.dim;cur.dims=cur.dims.includes(d)?cur.dims.filter(x=>x!==d):[...cur.dims,d];renderDims();renderAreas();changed()}
+    else if(b.dataset.lib){const L=LIB[+b.dataset.lib];cur.schritte.push({phase:L[1],titel:L[0],text:L[2],min:L[3],...stepX(L[0],L[1])});const add=L[4].filter(n=>!cur.komps.includes(n));cur.komps.push(...add);renderSteps();renderAreas();changed();say(`„${L[0]}“ eingefügt`+(add.length?` · ergänzt: ${add.join(", ")}`:""))}
+    else if(b.dataset.mv){const i=+b.dataset.mv,j=i+(+b.dataset.d);if(j<0||j>=cur.schritte.length)return;[cur.schritte[i],cur.schritte[j]]=[cur.schritte[j],cur.schritte[i]];renderSteps();changed()}
+    else if(b.dataset.rm){cur.schritte.splice(+b.dataset.rm,1);renderSteps();changed()}
+    else if(b.id==="addStep"){cur.schritte.push({phase:"Erarbeitung",titel:"Neuer Schritt",text:"",min:15,sozialform:"Gruppenarbeit",material:"",aufgabe:""});renderSteps();changed()}
+    else if(b.id==="genAi")genAi();
+    else if(b.id==="aufgAi")aufgAi();
+    else if(b.id==="genStop")genCtl?.abort();
+    else if(b.id==="genLocal"){ideas=localIdeas();renderIdeas();$("genNote").textContent=ideas.length?"Zusammengestellt aus den Bausteinen, die zu deinen Kompetenzen passen – ohne KI.":"Wähle zuerst Kompetenzen oder KI-Dimensionen, zu denen es Bausteine gibt."}
+    else if(b.dataset.idea){const x=ideas[+b.dataset.idea];if(!x)return;const base={klasse:cur.klasse,fach:cur.fach,stunden:cur.stunden,dims:[...cur.dims]};cur={...blank(),...base,titel:x.titel,idee:x.idee,schritte:x.schritte.map(s=>({...s})),komps:[...new Set([...x.komps])],werkzeuge:x.werkzeuge,produkt:x.produkt,ki:x.src==="KI"};projects[cur.id]=cur;renderAll();changed(true);window.scrollTo({top:0});say("Vorschlag als neues Projekt übernommen")}});
+  $("projSel").addEventListener("change",e=>{cur=projects[e.target.value];renderAll()});
+  $("newBtn").addEventListener("click",()=>{cur=blank();projects[cur.id]=cur;renderAll();changed(true);$("f_titel").focus()});
+  $("tplSel").addEventListener("change",e=>{if(e.target.value==="")return;cur=fromTpl(TPL[+e.target.value]);projects[cur.id]=cur;e.target.value="";renderAll();changed(true);say("Praxisbeispiel als neues Projekt übernommen")});
+  $("copyBtn").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(md(cur));say("Plan als Text kopiert")}catch(e){say("Kopieren wurde vom Browser abgelehnt")}});
+  $("dlBtn").addEventListener("click",async()=>{try{await canDl.save({filename:(cur.titel||"Projekt").replace(/[^\wÄÖÜäöüß -]/g,"").trim().replace(/\s+/g,"-")+".md",data:md(cur)});say("Datei gespeichert")}catch(e){say("Speichern abgebrochen")}});
+  $("delBtn").addEventListener("click",async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Wirklich löschen?";setTimeout(()=>{delete b.dataset.sure;b.textContent="Projekt löschen"},4000);return}
+    delete b.dataset.sure;b.textContent="Projekt löschen";const id=cur.id;delete projects[id];lsSave();if(db&&uid){try{await db.collection("data/users/"+uid).doc(id).delete()}catch(e){}}
+    const ids=Object.keys(projects);cur=ids.length?projects[ids[0]]:blank();projects[cur.id]=cur;renderAll();say("Projekt gelöscht")});
+  $("shareBtn").addEventListener("click",share);
+  $("pdfBtn").addEventListener("click",savePdf);
+  $("cards").addEventListener("click",e=>{const b=e.target.closest("[data-take]");if(!b)return;const g=gallery.find(x=>x.id===b.dataset.take);if(!g)return;const p=g.p;cur={...blank(),...sanit(p),id:uidGen(),checks:[]};projects[cur.id]=cur;renderAll();changed(true);window.scrollTo({top:0});say("Projekt aus der Galerie übernommen")});
+}
+function sanit(p){return {titel:String(p.titel||"").slice(0,200),fach:String(p.fach||"").slice(0,200),klasse:KLASSEN.includes(p.klasse)?p.klasse:"",stunden:+p.stunden||0,idee:String(p.idee||"").slice(0,4000),dims:(Array.isArray(p.dims)?p.dims:[]).filter(d=>"BKGA".includes(d)&&d.length===1),komps:(Array.isArray(p.komps)?p.komps:[]).filter(n=>ALL[n]),schritte:(Array.isArray(p.schritte)?p.schritte:[]).slice(0,40).map(s=>({phase:PHASEN.includes(s.phase)?s.phase:"Erarbeitung",titel:String(s.titel||"").slice(0,200),text:String(s.text||"").slice(0,2000),min:+s.min||0,sozialform:SOZ.includes(s.sozialform)?s.sozialform:(SOZDEF[s.phase]||"Plenum"),material:String(s.material||"").slice(0,300),aufgabe:String(s.aufgabe||"").slice(0,3000)})),werkzeuge:String(p.werkzeuge||"").slice(0,400),produkt:String(p.produkt||"").slice(0,400),anhang:String(p.anhang||"").slice(0,4000),ki:!!p.ki}}
+function md(p){const L=[`# ${p.titel||"Unterrichtsprojekt"}`,"",`**Klassenstufe:** ${p.klasse||"–"}  `,`**Fach:** ${p.fach||"–"}  `,`**Umfang:** ${p.stunden||"–"} Unterrichtsstunden`,"","## Idee und Leitfrage",p.idee||"–","","## KI-Dimensionen",...(p.dims.length?p.dims.map(d=>"- "+DIMS.find(x=>x[0]===d)[1]):["–"]),"","## Kompetenzen (KMK-Kompetenzrahmen, KI-Aktualisierung 2026)"];
+  const ks=[...p.komps].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));L.push(...(ks.length?ks.map(n=>`- ${n} ${ALL[n].t}${ALL[n].k?" (KI-Bezug)":""}`):["–"]),"","## Ablauf");
+  let mi=0;p.schritte.forEach((s,i)=>{const m=s.aufgabe&&s.aufgabe.trim()?" · Anhang M"+(++mi):"";L.push(`${i+1}. **${s.phase}: ${s.titel}** (${s.min} min, ${s.sozialform||"–"})${s.text?" – "+s.text:""}${s.material?" · Material: "+s.material:""}${m}`)});if(!p.schritte.length)L.push("–");
+  L.push("","## Rahmenbedingungen",...CHECKS.map((c,i)=>`- [${p.checks.includes(i)?"x":" "}] ${c}`),"",`**Werkzeuge und Medien:** ${p.werkzeuge||"–"}  `,`**Lernprodukt und Bewertung:** ${p.produkt||"–"}`);mi=0;const A=p.schritte.filter(s=>s.aufgabe&&s.aufgabe.trim());if(A.length||p.anhang){L.push("","## Anhang");A.forEach(s=>L.push("",`### M${++mi} ${s.titel}`,s.aufgabe));if(p.anhang)L.push("","### Weitere Materialien und Hinweise",p.anhang)}if(p.ki)L.push("","_Teile dieses Plans wurden mit KI-Unterstützung (Claude) erstellt und fachlich geprüft von: ________________._");return L.join("\n")}
+async function aufgAi(){
+  if(!sample)return;
+  const todo=cur.schritte.map((s,i)=>({i,s})).filter(x=>!(x.s.aufgabe&&x.s.aufgabe.trim())&&(x.s.phase==="Erarbeitung"||x.s.phase==="Sicherung"));
+  if(!todo.length){$("aufgNote").textContent="Alle Erarbeitungs- und Sicherungsschritte haben schon eine Aufgabenstellung.";return}
+  const b=$("aufgAi");b.disabled=true;$("aufgNote").innerHTML=`<span class="thinking"><i></i>Claude formuliert ${todo.length} Aufgabenstellung${todo.length>1?"en":""} …</span>`;
+  const prompt=`Formuliere Arbeitsaufträge für Lernende zu einem Unterrichtsprojekt. Sprache: Deutsch, altersgerecht für Klassenstufe ${cur.klasse||"unbekannt"}, direkte Ansprache (ihr/du), nummerierte Teilschritte, höchstens 6 Zeilen je Auftrag. Keine personenbezogenen Daten in KI-Werkzeuge eingeben lassen; KI-Anteile kennzeichnen lassen; in der Grundschule bedient die Lehrkraft KI-Werkzeuge.
+
+Projekt: ${cur.titel||"ohne Titel"}
+Fach: ${cur.fach||"–"}
+Idee: ${cur.idee||"–"}
+
+Schritte, für die ein Auftrag gebraucht wird:
+${todo.map(x=>`${x.i}: ${x.s.phase} – ${x.s.titel} (${x.s.min} min, ${x.s.sozialform||"–"}): ${x.s.text||""}`).join("\n")}
+
+Antworte nur mit einem JSON-Array: [{"i":0,"aufgabe":"1. …\\n2. …"}]`;
+  try{const r=await sample.json(prompt,{cache:false});let n=0;
+    (Array.isArray(r)?r:[]).forEach(x=>{const i=+x.i;if(todo.some(y=>y.i===i)&&cur.schritte[i]&&typeof x.aufgabe==="string"&&x.aufgabe.trim()){cur.schritte[i].aufgabe=x.aufgabe.trim().slice(0,3000);n++}});
+    if(!n)throw {code:"invalid_json"};cur.ki=true;renderSteps();changed();$("aufgNote").textContent=`${n} Aufgabenstellung${n>1?"en":""} entworfen – bitte prüfen und anpassen. Sie erscheinen im PDF als Anhang.`;
+  }catch(e){const c=e&&e.code;if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(c)){sample=null;b.hidden=true;$("genAi").hidden=true;$("aufgNote").textContent="Die KI-Funktion ist hier nicht verfügbar."}else if(c==="rate_limited")$("aufgNote").textContent="Nutzungslimit erreicht oder zu viele Anfragen. Bitte später erneut versuchen.";else $("aufgNote").textContent="Es kamen keine verwertbaren Aufgabenstellungen zurück. Bitte erneut versuchen."}
+  finally{b.disabled=false}
+}
+const PS=s=>String(s??"").replace(/[„“”]/g,'"').replace(/[‚‘’]/g,"'").replace(/[–—]/g,"-").replace(/…/g,"...").replace(/→/g,"->").replace(/•/g,"-").replace(/€/g,"EUR").replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]/g,"");
+function buildPdf(p){
+  const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+  const T=[47,156,149],TD=[31,122,116],TB=[230,243,244],INK=[25,25,25],GR=[90,90,90],M=12;
+  let W=doc.internal.pageSize.getWidth();
+  const band=(title,sub)=>{W=doc.internal.pageSize.getWidth();doc.setFillColor(...T);doc.rect(0,0,W,sub?22:16,"F");doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(15);doc.text(PS(title),M,10,{maxWidth:W-2*M});if(sub){doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text(PS(sub),M,17,{maxWidth:W-2*M})}doc.setTextColor(...INK);return sub?30:24};
+  const head=(txt,y)=>{doc.setFont("helvetica","bold");doc.setFontSize(10.5);doc.setTextColor(...TD);doc.text(PS(txt),M,y);doc.setTextColor(...INK);return y+5};
+  const para=(txt,y,size=9,w)=>{doc.setFont("helvetica","normal");doc.setFontSize(size);const L=doc.splitTextToSize(PS(txt),w||W-2*M);doc.text(L,M,y);return y+L.length*size*0.42+2};
+  const min=p.schritte.reduce((n,s)=>n+(+s.min||0),0),av=(+p.stunden||0)*45;
+  let y=band(p.titel||"Unterrichtsprojekt",[p.klasse&&"Klasse "+p.klasse,p.fach,p.stunden&&p.stunden+" Unterrichtsstunden ("+av+" min)",p.dims.length&&"KI-Dimensionen: "+p.dims.map(DIMNAME).join(", ")].filter(Boolean).join("  |  "));
+  y=head("Idee und Leitfrage",y);y=para(p.idee||"-",y);
+  const ks=[...p.komps].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  y=head("Kompetenzen (KMK-Kompetenzrahmen, KI-Aktualisierung 2026)",y+1);
+  doc.autoTable({startY:y,margin:{left:M,right:M},theme:"plain",styles:{font:"helvetica",fontSize:8,cellPadding:{top:0.6,bottom:0.6,left:1,right:1},textColor:INK},columnStyles:{0:{cellWidth:14,fontStyle:"bold",textColor:TD},2:{cellWidth:16,textColor:GR}},body:ks.length?ks.map(n=>[n,PS(ALL[n].t),ALL[n].k?"KI-Bezug":""]):[["-","Noch keine Kompetenzen gewählt",""]]});
+  y=doc.lastAutoTable.finalY+5;
+  y=head("Verlaufsplan",y);
+  let t0=0,mi=0;const rows=p.schritte.map(s=>{const a=t0,b=t0+(+s.min||0);t0=b;const m=s.aufgabe&&s.aufgabe.trim()?"Aufgabenblatt M"+(++mi):"";return [`${a}-${b}`,PS(s.phase),PS(s.titel),PS(s.text),PS(s.sozialform||""),PS([s.material,m].filter(Boolean).join("\n"))]});
+  doc.autoTable({startY:y,margin:{left:M,right:M,bottom:16},head:[["Zeit (min)","Phase","Schritt","Inhalt und Vorgehen","Sozialform","Material"]],body:rows.length?rows:[["","","Noch keine Schritte","","",""]],foot:[[{content:`Gesamt: ${min} von ${av} min verplant`,colSpan:6}]],showFoot:"lastPage",theme:"grid",
+    styles:{font:"helvetica",fontSize:8.5,cellPadding:1.8,lineColor:[202,202,202],lineWidth:0.2,textColor:INK,valign:"top"},headStyles:{fillColor:T,textColor:255,fontStyle:"bold"},footStyles:{fillColor:[245,245,245],textColor:INK,fontStyle:"bold"},alternateRowStyles:{fillColor:TB},
+    columnStyles:{0:{cellWidth:18},1:{cellWidth:24},2:{cellWidth:44,fontStyle:"bold"},4:{cellWidth:28},5:{cellWidth:62}}});
+  y=doc.lastAutoTable.finalY+5;
+  {let k=0;const mats=[];p.schritte.forEach(s=>{const hasA=String(s.aufgabe||"").trim();if(hasA)k++;if(hasA||String(s.material||"").trim())mats.push([hasA?"M"+k:"-",PS(s.titel),PS(s.material||"-"),hasA?"Aufgabenblatt im Anhang":"bereitstellen"])});
+   if(mats.length){if(y+30>doc.internal.pageSize.getHeight()-16){doc.addPage("a4","landscape");y=16}y=head("Materialübersicht",y);
+    doc.autoTable({startY:y,margin:{left:M,right:M,bottom:16},theme:"grid",styles:{font:"helvetica",fontSize:8.5,cellPadding:1.6,lineColor:[202,202,202],lineWidth:0.2,textColor:INK,valign:"top"},headStyles:{fillColor:T,textColor:255,fontStyle:"bold"},columnStyles:{0:{cellWidth:14,fontStyle:"bold",textColor:TD},1:{cellWidth:56,fontStyle:"bold"},3:{cellWidth:44}},head:[["Nr.","Schritt","Material","Hinweis"]],body:mats});
+    y=doc.lastAutoTable.finalY+5}}
+  if(y+44>doc.internal.pageSize.getHeight()-16){doc.addPage("a4","landscape");y=16}
+  doc.autoTable({startY:y,margin:{left:M,right:M,bottom:16},theme:"grid",rowPageBreak:"avoid",styles:{font:"helvetica",fontSize:8,cellPadding:1.8,lineColor:[202,202,202],lineWidth:0.2,textColor:INK,valign:"top"},headStyles:{fillColor:TB,textColor:TD,fontStyle:"bold"},columnStyles:{0:{cellWidth:70},1:{cellWidth:70}},
+    head:[["Werkzeuge und Medien","Lernprodukt und Bewertung","Rahmenbedingungen"]],body:[[PS(p.werkzeuge||"-"),PS(p.produkt||"-"),CHECKS.map((c,i)=>(p.checks.includes(i)?"[x] ":"[  ] ")+PS(c)).join("\n")]]});
+  mi=0;
+  p.schritte.filter(s=>s.aufgabe&&s.aufgabe.trim()).forEach(s=>{
+    doc.addPage("a4","portrait");y=band(`Anhang M${++mi}: ${s.titel}`);W=doc.internal.pageSize.getWidth();const H=doc.internal.pageSize.getHeight();
+    doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(...GR);doc.text(PS([p.titel,s.phase,s.sozialform,(+s.min||0)+" min"].filter(Boolean).join("  |  ")),M,y);doc.setTextColor(...INK);y+=9;
+    doc.setFontSize(10);doc.text("Name: ______________________________",M,y);doc.text("Datum: ______________",W-M-50,y);y+=11;
+    doc.setFont("helvetica","bold");doc.setFontSize(12);doc.setTextColor(...TD);doc.text("Aufgabe",M,y);doc.setTextColor(...INK);y+=6;
+    doc.setFont("helvetica","normal");doc.setFontSize(11);const L=doc.splitTextToSize(PS(s.aufgabe.trim()),W-2*M);
+    L.forEach(line=>{if(y>H-20){doc.addPage("a4","portrait");y=20}doc.text(line,M,y);y+=5.4});
+    if(s.material){y+=3;doc.setFontSize(9);doc.setTextColor(...GR);const ml=doc.splitTextToSize(PS("Material: "+s.material),W-2*M);doc.text(ml,M,y);y+=ml.length*4+2;doc.setTextColor(...INK)}
+    y+=6;doc.setDrawColor(190,190,190);doc.setLineWidth(0.2);for(let ly=y;ly<H-20;ly+=9)doc.line(M,ly,W-M,ly);
+  });
+  if(p.anhang&&p.anhang.trim()){doc.addPage("a4","portrait");y=band(`Anhang${mi?" M"+(++mi):""}: Weitere Materialien und Hinweise`);W=doc.internal.pageSize.getWidth();const H=doc.internal.pageSize.getHeight();doc.setFont("helvetica","normal");doc.setFontSize(10);doc.splitTextToSize(PS(p.anhang.trim()),W-2*M).forEach(line=>{if(y>H-20){doc.addPage("a4","portrait");y=20}doc.text(line,M,y);y+=5})}
+  const n=doc.getNumberOfPages();
+  for(let i=1;i<=n;i++){doc.setPage(i);const w=doc.internal.pageSize.getWidth(),h=doc.internal.pageSize.getHeight();doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...GR);
+    doc.text(PS("Projekt-Baukasten KI-Kompetenzen | KMK-Kompetenzrahmen „Bildung in der digitalen Welt“, KI-Aktualisierung 2026"),M,h-8);doc.text(`Seite ${i} von ${n}`,w-M,h-8,{align:"right"});
+    if(p.ki)doc.text("Teile dieses Plans wurden mit KI-Unterstützung (Claude) erstellt und sind fachlich zu prüfen.",M,h-4.5)}
+  return doc.output("blob");
+}
+async function savePdf(){
+  if(!window.jspdf||!canDl){say("PDF-Export ist hier nicht verfügbar");return}
+  let blob;try{blob=buildPdf(cur)}catch(e){say("PDF konnte nicht erstellt werden");return}
+  try{await canDl.save({filename:(cur.titel||"Projekt").replace(/[^\wÄÖÜäöüß -]/g,"").trim().replace(/\s+/g,"-")+"-Verlaufsplan.pdf",data:blob});const nA=cur.schritte.filter(s=>String(s.aufgabe||"").trim()).length;say(nA?`PDF gespeichert – mit ${nA} Aufgabenbl${nA>1?"ättern":"att"} im Anhang`:"PDF gespeichert – ohne Anhang, weil noch keine Aufgabenstellungen eingetragen sind")}catch(e){say(e&&e.code==="declined"?"Speichern abgebrochen":"PDF konnte nicht gespeichert werden")}
+}
+async function persist(){if(!db||!uid)return;try{await db.collection("data/users/"+uid).doc(cur.id).set(JSON.parse(JSON.stringify(cur)));$("status").textContent="Gespeichert in deinem Konto"}catch(e){$("status").textContent="Nur in diesem Browser gespeichert"}}
+async function share(){if(!db||!uid)return;const p=sanit(cur);try{await db.doc("galerie/"+uid).set({p,autor:uid,updated:Date.now()});shared=true;renderSum();say("In der Galerie geteilt – ein Projekt pro Person, ein neues ersetzt das alte")}catch(e){say("Teilen ist mit deinen Rechten nicht möglich")}}
+async function renderGallery(){
+  const ids=gallery.map(g=>g.autor).filter(Boolean),ps=user&&ids.length?await user.profiles(ids):{};
+  $("cards").innerHTML=gallery.map(g=>{const p=g.p||{},who=(ps[g.autor]&&ps[g.autor].name)||"Teilnehmende Person",mine=g.autor===uid;
+    return `<article class="card"><h3>${esc(p.titel||"Ohne Titel")}</h3><p class="who">${esc(who)}${mine?" (du)":""} · ${esc([p.klasse&&"Klasse "+p.klasse,p.fach].filter(Boolean).join(" · "))}</p><p>${esc(String(p.idee||"").slice(0,220))}</p><p class="who">${(Array.isArray(p.komps)?p.komps:[]).filter(n=>ALL[n]).map(esc).join(", ")}</p><div class="acts"><button class="btn" type="button" data-take="${esc(g.id)}">Als Vorlage übernehmen</button>${mine?`<button class="btn warn" type="button" data-unshare="1">Entfernen</button>`:""}</div></article>`}).join("")||`<p class="hint">Noch keine geteilten Projekte.</p>`;
+  const u=$("cards").querySelector("[data-unshare]");if(u)u.addEventListener("click",async()=>{try{await db.doc("galerie/"+uid).delete();shared=false;renderSum();say("Aus der Galerie entfernt")}catch(e){}});
+}
+async function connect(){
+  try{canDl=await window.claude?.use?.("downloads")}catch(e){canDl=null}
+  if(canDl){$("dlBtn").hidden=false;if(window.jspdf&&window.jspdf.jsPDF)$("pdfBtn").hidden=false}
+  try{sample=await window.claude?.use?.("sample")}catch(e){sample=null}
+  if(sample){$("genAi").hidden=false;$("aufgAi").hidden=false}
+  try{[db,user]=await Promise.all([window.claude?.use?.("db"),window.claude?.use?.("user")])}catch(e){db=null}
+  if(user)uid=await user.id();
+  if(!db||!uid){$("galHint").textContent="Die Galerie und das Speichern im Konto stehen zur Verfügung, wenn du angemeldet bist und die App mit Mitwirkungsrechten geöffnet hast. Deine Projekte bleiben bis dahin in diesem Browser.";renderGallery();return}
+  $("shareBtn").hidden=false;
+  const timer=setTimeout(()=>{$("status").textContent="Konto-Speicher noch nicht erreichbar"},10000);
+  db.collection("data/users/"+uid).onSnapshot(snap=>{if(!snap.metadata.fromCache)clearTimeout(timer);let ch=false;snap.docs.forEach(d=>{const v=d.data();if(v&&v.id&&(!projects[v.id]||projects[v.id].updated<v.updated)&&v.id!==cur.id){projects[v.id]={...blank(),...v,mv:v.mv||0};migrate(projects[v.id]);ch=true}});if(ch){lsSave();renderProj()}$("status").textContent="Gespeichert in deinem Konto"},()=>{clearTimeout(timer);$("status").textContent="Nur in diesem Browser gespeichert"});
+  db.collection("galerie").onSnapshot(snap=>{gallery=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.updated||0)-(a.updated||0));shared=gallery.some(g=>g.autor===uid&&g.id===uid);renderSum();renderGallery()},()=>{$("galHint").textContent="Die Galerie ist gerade nicht erreichbar."});
+  persist();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
